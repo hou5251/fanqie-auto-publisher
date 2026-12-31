@@ -1,0 +1,19 @@
+{
+  "name": "fanqie-auto-publisher",
+  "version": "1.0.2",
+  "private": true,
+  "type": "module",
+  "description": "Microsoft Edge extension that repairs messy manuscripts and schedules chapters in the Fanqie writer backend, with a local AI operation channel.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "preview": "python tools/build_preview.py",
+    "bridge": "node ai-bridge/server.mjs",
+    "test:e2e": "node tests/e2e-publish.mjs",
+    "test:large": "node --test tests/large.test.mjs",
+    "bench": "node --expose-gc tests/bench-large.mjs 500000",
+    "test:large:edge": "node tests/smoke-large.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

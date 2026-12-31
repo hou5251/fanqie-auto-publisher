@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>番茄发布助手</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="36" height="36">
+          <rect width="40" height="40" rx="12" fill="#E5482F"/>
+          <path d="M12 12.5h11.5a4.5 4.5 0 0 1 4.5 4.5v11H16a4 4 0 0 1-4-4V12.5Z" fill="#FFF7ED"/>
+          <path d="M16 17h8M16 21h8M16 25h5" stroke="#E5482F" stroke-width="2" stroke-linecap="round"/>
+          <path d="M29 13c2.8-2.6 6-3.2 8-3-.2 2.6-1.4 5.2-4.6 6.6" fill="#2F7D5A"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">番茄发布助手</div>
+        <div class="brand-sub">整本导入 · 自动修稿 · 按章排期</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="ai-pill" id="aiChannelBtn" title="打开本地 AI 协作通道：让 AI 读取并修订当前文稿格式">AI 通道</button>
+      <span class="local-pill" title="文稿、解析结果与运行记录只保存在此浏览器的本地存储中">仅本地</span>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ======================= SETUP VIEW ======================= -->
+    <section id="setupView">
+      <div id="importEmpty" class="import-empty">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入文稿文件">
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="38" height="38">
+              <path d="M24 32V14m0 0-7 7m7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M10 31v3a5 5 0 0 0 5 5h18a5 5 0 0 0 5-5v-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="drop-title">拖入文稿，或点击选择</div>
+          <div class="drop-hint">支持 TXT · Markdown · DOCX · EPUB（单文件 ≤ 60 MB）</div>
+        </div>
+        <div class="import-foot">
+          <span>错行、连章、短章、广告水印会自动修复</span>
+          <button type="button" class="link-btn" id="sampleBtn">用示例文稿试试</button>
+        </div>
+        <div id="importError" class="inline-error" hidden></div>
+        <input type="file" id="fileInput" accept=".txt,.md,.markdown,.docx,.epub,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/epub+zip" hidden>
+      </div>
+
+      <div id="projectArea" hidden>
+        <div class="filebar">
+          <div class="file-icon" id="fileIcon">TXT</div>
+          <div class="file-info">
+            <div class="file-name" id="fileName"></div>
+            <div class="file-meta" id="fileMeta"></div>
+          </div>
+          <button type="button" class="ghost-btn" id="changeFileBtn">更换文稿</button>
+        </div>
+
+        <div id="loadingBar" class="loading-bar" hidden><span class="spinner"></span><span id="loadingText">正在读取并修复文稿…</span></div>
+
+        <div class="card summary-card" id="summaryCard">
+          <div class="summary-top">
+            <div>
+              <div class="eyebrow">修复结果</div>
+              <div class="summary-title" id="summaryTitle"></div>
+            </div>
+            <div class="fix-score"><b id="fixCount">0</b><span>处修复</span></div>
+          </div>
+          <div class="stat-row" id="statRow"></div>
+        </div>
+
+        <details class="card report" id="reportDetails">
+          <summary>
+            <span class="report-summary-left"><span class="report-icon">✓</span>修复报告 <span class="badge-soft" id="reportBadge"></span></span>
+            <span class="chev">›</span>
+          </summary>
+          <div class="report-body" id="reportBody"></div>
+        </details>
+
+        <div class="list-head">
+          <div><span class="eyebrow">章节预览</span><span class="muted" id="chapterMeta"></span></div>
+          <button type="button" class="link-btn" id="selectAllBtn">取消全选</button>
+        </div>
+        <div class="chapter-list" id="chapterList"></div>
+
+        <details class="repair-opts">
+          <summary>修复选项</summary>
+          <label class="checkline">
+            <input type="checkbox" id="mergeShortChk" checked>
+            <span><b>自动合并不足 1000 字的短章</b><small>番茄正式章节至少 1000 字；合并处会保留【并入·原标题】作分隔，不会丢正文。</small></span>
+          </label>
+        </details>
+      </div>
+
+      <section class="card settings" id="settingsCard" hidden>
+        <div class="section-title"><span class="step-no">03</span><h2>发布设置</h2></div>
+
+        <div class="page-status" id="pageStatus"></div>
+
+        <div class="field">
+          <label>发布方式</label>
+          <div class="segmented" id="modeSeg" role="group" aria-label="发布方式">
+            <button type="button" data-mode="schedule" class="active">定时发布</button>
+            <button type="button" data-mode="draft">仅存草稿</button>
+            <button type="button" data-mode="test">试填一章</button>
+          </div>
+        </div>
+
+        <div id="scheduleFields">
+          <div class="field-row">
+            <div class="field">
+              <label for="startDate">首章日期</label>
+              <input type="date" id="startDate">
+            </div>
+            <div class="field">
+              <label for="startTime">每日发布时间</label>
+              <input type="time" id="startTime" step="60">
+            </div>
+          </div>
+          <div class="hint" id="scheduleHint"></div>
+        </div>
+        <div class="hint" id="modeHint" hidden></div>
+
+        <div class="field" id="aiField">
+          <label>是否使用 AI <span class="req">必选 · 请如实申报</span></label>
+          <div class="segmented soft" id="aiSeg" role="group" aria-label="是否使用 AI">
+            <button type="button" data-ai="no">否（本人原创）</button>
+            <button type="button" data-ai="yes">是（AI 生成 / 辅助）</button>
+          </div>
+          <div class="hint" id="aiHint">提交前由你在扩展里明确选择，扩展不会替你默认。</div>
+        </div>
+
+        <details class="advanced">
+          <summary>更多选项</summary>
+          <div class="field-row">
+            <div class="field">
+              <label for="startNumber">起始章号</label>
+              <input type="number" id="startNumber" min="1" max="99999" step="1" value="1">
+              <div class="hint">整本从第 1 章开始填 1；只传续篇片段时，填后台的下一章号。</div>
+            </div>
+          </div>
+          <label class="checkline">
+            <input type="checkbox" id="ignoreLedger">
+            <span><b>忽略本地已提交记录</b><small>默认会跳过“同一作品 + 相同正文”曾成功提交过的章节，避免重复发布。</small></span>
+          </label>
+        </details>
+      </section>
+
+      <div class="notice">
+        <b>使用边界</b>
+        本扩展不是番茄官方产品，只在你自己已登录的作家后台页面模拟人工操作。默认每天只排 1 章，提交间隔 5–7 分钟；遇到验证码、登录异常或页面改版会暂停并交还给你，不绕过任何平台验证。请遵守平台协议与发布规则。需要更细的格式修订，可打开右上角「AI 通道」让 AI 读取并修订当前文稿。
+      </div>
+    </section>
+
+    <!-- ======================= RUN VIEW ======================= -->
+    <section id="runView" hidden>
+      <div class="card run-head">
+        <div class="run-head-row">
+          <div>
+            <div class="eyebrow" id="runEyebrow">定时发布</div>
+            <h2 id="runStatusTitle">正在发布</h2>
+          </div>
+          <button type="button" class="ghost-btn" id="newTaskBtn">新建任务</button>
+        </div>
+        <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="run-meta">
+          <span id="runProgressText"></span>
+          <span id="runCountdown"></span>
+        </div>
+        <div class="current-box" id="currentBox"></div>
+        <div class="run-alert" id="runAlert" hidden></div>
+        <div class="run-alert-actions" id="runAlertActions" hidden></div>
+      </div>
+
+      <div class="card task-card">
+        <div class="list-head">
+          <div><span class="eyebrow">任务队列</span><span class="muted" id="taskSummary"></span></div>
+        </div>
+        <div class="run-task-list" id="runTaskList"></div>
+      </div>
+
+      <details class="card log-card" open>
+        <summary><span class="report-summary-left"><span class="report-icon log-icon">≡</span>运行日志</span><span class="chev">›</span></summary>
+        <div class="run-log" id="runLog"></div>
+      </details>
+
+      <div class="notice small">
+        请保持番茄章节管理页打开；等待期间可以切到其他标签页，关闭扩展弹窗也不会中断。若关闭页面，重新打开章节管理页后在弹窗里点“继续任务”即可接续。
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" id="footer">
+    <div id="footerSetup" class="footer-row">
+      <div class="footer-context">
+        <div class="footer-hint" id="footerHint">先导入一份文稿</div>
+        <div class="footer-sub" id="footerSub"></div>
+      </div>
+      <button type="button" class="primary-btn" id="startBtn" disabled>开始发布</button>
+    </div>
+    <div id="footerRun" class="footer-row" hidden>
+      <div class="footer-context">
+        <div class="footer-hint" id="runFooterHint"></div>
+        <div class="footer-sub" id="runFooterSub"></div>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="ghost-btn" id="runSecondaryBtn" hidden></button>
+        <button type="button" class="primary-btn" id="runPrimaryBtn">暂停任务</button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+</div>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 协作通道 · 番茄发布助手</title>
+  <link rel="stylesheet" href="ai.css">
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="38" height="38">
+          <rect width="40" height="40" rx="12" fill="#E5482F"/>
+          <path d="M12 12.5h11.5a4.5 4.5 0 0 1 4.5 4.5v11H16a4 4 0 0 1-4-4V12.5Z" fill="#FFF7ED"/>
+          <path d="M16 17h8M16 21h8M16 25h5" stroke="#E5482F" stroke-width="2" stroke-linecap="round"/>
+          <path d="M29 13c2.8-2.6 6-3.2 8-3-.2 2.6-1.4 5.2-4.6 6.6" fill="#2F7D5A"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">番茄发布助手</div>
+        <div class="brand-sub">Edge 扩展 · AI 协作通道</div>
+      </div>
+    </div>
+    <div class="status-pill offline" id="connPill"><span class="dot"></span><span id="connText">未连接</span></div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">LOCAL · AI BRIDGE</div>
+      <h1>让 AI 帮你改格式，<br>发布仍由你确认。</h1>
+      <p>本地 AI 通道把当前文稿的结构、章节和修复报告开放给 AI 助手。AI 可以读章节、替换文本、改标题、拆章、合章、插入章节；每次提交要么全部生效，要么全部回滚，并且可以撤销。</p>
+    </div>
+    <div class="hero-facts">
+      <div><b>只监听本机</b><span>127.0.0.1，令牌配对</span></div>
+      <div><b>发布不开放</b><span>AI 不能开始或提交发布</span></div>
+      <div><b>可回退</b><span>保留最近 5 次修订快照</span></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step">01</span>连接本地桥接</h2>
+        </div>
+        <p class="panel-sub">在插件目录打开一个终端，运行下面的命令并保持窗口不关：</p>
+        <div class="cmd-row">
+          <code id="serverCmd">node ai-bridge/server.mjs</code>
+          <button type="button" class="btn tiny" data-copy-target="serverCmd">复制</button>
+        </div>
+        <label class="field">
+          <span>桥接地址</span>
+          <input id="bridgeUrl" type="text" value="http://127.0.0.1:17654" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>访问令牌 <small>终端输出或 ai-bridge/runtime/token.txt</small></span>
+          <div class="token-row">
+            <input id="bridgeToken" type="password" placeholder="粘贴桥接令牌" spellcheck="false" autocomplete="off">
+            <button type="button" class="btn tiny" id="toggleToken">显示</button>
+          </div>
+        </label>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="connectBtn">连接并开始监听</button>
+          <button type="button" class="btn" id="disconnectBtn" hidden>断开</button>
+        </div>
+        <div class="conn-msg" id="connectMsg"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="step">02</span>当前文稿</h2>
+          <button type="button" class="btn tiny" id="refreshBtn">刷新</button>
+        </div>
+        <div id="stateSummary" class="state-summary"></div>
+        <div id="chapterTable" class="chapter-table"></div>
+        <div class="state-foot">
+          <button type="button" class="btn" id="undoBtn" disabled>撤销上次 AI 修订</button>
+          <span id="undoHint" class="muted"></span>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel prompt-panel">
+        <div class="panel-head">
+          <h2><span class="step">03</span>把这段交给 AI</h2>
+        </div>
+        <p class="panel-sub">复制下面的指令，连同你的格式要求一起发给 AI 助手。AI 只改文稿，不会触碰发布流程。</p>
+        <pre id="aiPrompt" class="prompt"></pre>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="copyPromptBtn">复制给 AI 的指令</button>
+          <button type="button" class="btn" id="copyStateBtn">复制章节概览</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>通道日志</h2>
+          <button type="button" class="btn tiny" id="clearLogBtn">清空</button>
+        </div>
+        <div id="aiLog" class="ai-log"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot">
+    令牌只保存在本机 Edge 扩展存储中，不会发送到 127.0.0.1 之外的地址。请保持此页打开；若浏览器休眠了本页导致通道中断，切回此页会自动重试连接。AI 修订完成后回到扩展弹窗，新建任务即可按修订后的文稿发布。
+  </footer>
+</div>
+<script type="module" src="ai.js"></script>
+</body>
+</html>
